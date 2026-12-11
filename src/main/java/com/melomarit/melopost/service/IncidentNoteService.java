@@ -3,7 +3,9 @@ package com.melomarit.melopost.service;
 import com.melomarit.melopost.model.IncidentNote;
 import com.melomarit.melopost.repository.IncidentNoteRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.UUID;
@@ -21,7 +23,7 @@ public class IncidentNoteService {
     }
 
     public IncidentNote findById(UUID id) {
-        return repository.findById(id).orElseThrow(() -> new RuntimeException("Note not found"));
+        return repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Note not found"));
     }
 
     public List<IncidentNote> findByIncidentRef(String incidentRef) {

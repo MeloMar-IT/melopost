@@ -88,7 +88,9 @@ public class PostmortemControllerTest {
     void importFromDocument_accessDeniedIsNotTurnedInto500() throws Exception {
         MockMultipartFile file = new MockMultipartFile("file", "test.docx", "application/octet-stream", "data".getBytes());
         when(importService.importFromDocument(file)).thenThrow(new PostmortemAccessDeniedException("denied"));
-        assertThrows(PostmortemAccessDeniedException.class, () -> controller.importFromDocument(file));
+        ResponseEntity<?> result = controller.importFromDocument(file);
+        assertEquals(HttpStatus.FORBIDDEN, result.getStatusCode());
+        assertTrue(result.getBody() instanceof java.util.Map<?, ?> m && m.containsKey("message"));
     }
 
     @Test
@@ -126,7 +128,7 @@ public class PostmortemControllerTest {
         MockMultipartFile file = new MockMultipartFile("file", "test.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "data".getBytes());
         when(importService.importFromDocument(file)).thenReturn(postmortem);
         
-        ResponseEntity<Postmortem> result = controller.importFromDocument(file);
+        ResponseEntity<?> result = controller.importFromDocument(file);
         
         assertEquals(HttpStatus.OK, result.getStatusCode());
         verify(importService).importFromDocument(file);

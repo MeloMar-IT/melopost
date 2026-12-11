@@ -45,7 +45,25 @@ public class IncidentNoteViewControllerTest {
         
         String result = controller.migrate(noteId);
         
-        assertEquals("redirect:/postmortems/new?incidentRef=INC-123&note=Test content", result);
+        assertEquals("redirect:/postmortems/new?fromNote=" + noteId, result);
+    }
+
+    @Test
+    void migrate_withSpecialCharsAndLargeContent_carriesOnlyTheId() {
+        note.setIncidentRef("INC-1&x=#y");
+        note.setContent("a & b # c " + "x".repeat(100_000));
+        when(service.findById(noteId)).thenReturn(note);
+
+        assertEquals("redirect:/postmortems/new?fromNote=" + noteId, controller.migrate(noteId));
+    }
+
+    @Test
+    void migrate_unknownNote_propagatesNotFound() {
+        when(service.findById(noteId)).thenThrow(new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.NOT_FOUND, "Note not found"));
+
+        org.junit.jupiter.api.Assertions.assertThrows(
+                org.springframework.web.server.ResponseStatusException.class, () -> controller.migrate(noteId));
     }
 
     @Test

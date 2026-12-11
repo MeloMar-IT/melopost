@@ -113,9 +113,67 @@ Base Endpoint: `/api/postmortems`
 ### Import Postmortem from Document
 - **Method**: `POST`
 - **Path**: `/api/postmortems/import`
-- **Form Data**: `file` (MultipartFile) - Supported formats: .docx, .pdf, .txt.
-- **Response**: `Postmortem` object parsed from the document.
-- **Errors**: `403` or `409` as for create. The imported postmortem is not stored when either applies.
+- **Form Data**: `file` (MultipartFile). Supported formats: `.docx`, `.doc`, `.pdf` (matched by file extension, case-insensitive).
+- **Response**: `200 OK` with the `Postmortem` that was parsed from the document and saved.
+- **Errors**: every error from the import logic has a JSON body `{"message": "<text>"}`. A request that is not a valid multipart upload is rejected by Spring before this endpoint runs and keeps Spring's default error body.
+
+| Status | When | Nothing stored |
+|--------|------|----------------|
+| `400` | No file, an empty file, or an extension other than `.docx`, `.doc`, `.pdf` | yes |
+| `403` | The caller may not create postmortems for the department named in the document | yes |
+| `409` | A postmortem with the same incident reference already exists | yes |
+| `422` | The parser could not read the document: it reported an error, exited non-zero, timed out, produced output that is not a JSON object, or produced more than 5 MB of output | yes |
+| `503` | The parser script is not installed, the parser process cannot be started, or the import was interrupted | yes |
+| `500` | Any other server error. The message is generic; the details are in the server log | yes |
+
+For `422` the message is the reason (for example `The document parser did not finish within 60 seconds.`), except when the parser itself reported an error: then the message is the fixed text `The document could not be parsed. Check that it follows the expected format.` and the parser's own error text is written to the server log only.
+
+#### Parser script contract
+Melopost does not parse Word or PDF files itself. It runs an external script on each import:
+
+- **Command line**: `<melopost.import.python-executable> <melopost.import.script-path> <path-to-uploaded-document>`. The command runs without a shell. The document is a temporary file that keeps its original extension. `PYTHONIOENCODING=utf-8` is set, and stdin is closed.
+- **Success**: exit code `0` and exactly one JSON object on stdout, encoded as UTF-8.
+- **Failure**: a JSON object `{"error": "<reason>"}` on stdout, whatever the exit code; or any non-zero exit code without such an object. Both give `422`.
+- **Limits**: stdout is capped at 5 MB. Only the first 4 KB of stderr is written to the log. The process is killed after `melopost.import.timeout-seconds`.
+
+Fields that Melopost reads from the JSON object. All fields are optional; a missing field becomes an empty value.
+
+| Field | Saved as |
+|-------|----------|
+| `incidentRef` | Incident reference and title. If empty, the title is taken from `title`, and if that is empty, `Imported Postmortem` is used |
+| `title` | Title, only when `incidentRef` is empty |
+| `description` | Description, only when `businessImpact.description` is empty |
+| `teamName` | Department |
+| `businessImpact.description` | Description |
+| `businessImpact.service` | Failed application. If empty, `failedApplication` is used |
+| `failedApplication` | Failed application, only when `businessImpact.service` is empty |
+| `timeline[].timestamp` | Event time. Accepted formats: `dd-MM-yyyy HH:mm`, `dd-MM-yyyy`, `dd/MM/yyyy HH:mm`, `dd/MM/yyyy`, `yyyy-MM-dd HH:mm`, `yyyy-MM-dd`. An unparseable value keeps the event with no event time. The incident date is the first parsed event time |
+| `timeline[].description` | Event description |
+| `layers[].name` | Layer name |
+| `layers[].holes[].action` | Hole description and story "what to fix" |
+| `layers[].holes[].tribe` | Hole team name and story team name |
+| `layers[].holes[].storyId` | Story number |
+| `layers[].holes[].productOwner` | Story manager name |
+
+Example output:
+
+```json
+{
+  "incidentRef": "INC-2026-0412",
+  "teamName": "IT",
+  "businessImpact": {"service": "Payments", "description": "Card payments failed for 20 minutes."},
+  "timeline": [{"timestamp": "12-04-2026 10:15", "description": "Alert fired"}],
+  "layers": [{"name": "Build", "holes": [{"action": "Add integration test", "tribe": "Core", "storyId": "S-1", "productOwner": "PO"}]}]
+}
+```
+
+Configuration (commented out in `src/main/resources/application.properties`; uncomment to change the defaults):
+
+| Property | Default | Meaning |
+|----------|---------|---------|
+| `melopost.import.python-executable` | `python3` | Interpreter that runs the script |
+| `melopost.import.script-path` | `parse_postmortem.py` | Path to the parser script |
+| `melopost.import.timeout-seconds` | `60` | Maximum run time of the parser; must be at least 1 |
 
 ### Update Postmortem
 - **Method**: `PUT`

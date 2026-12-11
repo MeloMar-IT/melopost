@@ -61,7 +61,9 @@ public class IncidentNoteServiceTest {
     void findById_notFound_shouldThrow() {
         UUID randomId = UUID.randomUUID();
         when(repository.findById(randomId)).thenReturn(Optional.empty());
-        assertThrows(RuntimeException.class, () -> service.findById(randomId));
+        org.springframework.web.server.ResponseStatusException e = assertThrows(
+                org.springframework.web.server.ResponseStatusException.class, () -> service.findById(randomId));
+        assertEquals(org.springframework.http.HttpStatus.NOT_FOUND, e.getStatusCode());
     }
 
     @Test

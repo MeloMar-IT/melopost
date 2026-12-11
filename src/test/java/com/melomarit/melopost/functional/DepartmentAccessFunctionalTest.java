@@ -360,6 +360,22 @@ public class DepartmentAccessFunctionalTest extends AbstractCassandraIntegration
     }
 
     @Test
+    void report_withDeletedAndOtherDepartmentLinks_renders() throws Exception {
+        pmA.setLocalPostmortemUuids(new java.util.ArrayList<>(List.of(UUID.randomUUID(), pmB.getUuid())));
+        postmortemRepository.save(pmA);
+        UUID id = pmA.getUuid();
+
+        for (String url : new String[]{"/postmortems/" + id + "/report", "/api/postmortems/" + id + "/report"}) {
+            MvcResult r = mockMvc.perform(get(url).with(deptA)).andExpect(status().isOk())
+                    .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PDF)).andReturn();
+            assertThat(r.getResponse().getContentAsByteArray()).isNotEmpty();
+        }
+        MvcResult details = mockMvc.perform(get("/postmortems/details/" + id).with(deptA))
+                .andExpect(status().isOk()).andReturn();
+        assertThat((List<?>) details.getModelAndView().getModel().get("linkedPostmortems")).isEmpty();
+    }
+
+    @Test
     void ui_link_toInvisiblePostmortem_forbidden() throws Exception {
         mockMvc.perform(post("/postmortems/" + pmA.getUuid() + "/link").with(deptA).with(csrf())
                 .param("linkedId", pmB.getUuid().toString()))

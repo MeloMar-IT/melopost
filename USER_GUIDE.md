@@ -16,6 +16,7 @@ Welcome to the **Melopost User Guide**. This document provides extensive and com
     - [Creating a Postmortem](#creating-a-postmortem)
     - [Postmortem Types](#postmortem-types)
     - [Searching and Filtering](#searching-and-filtering)
+    - [Importing a Postmortem from a Word Document](#importing-a-postmortem-from-a-word-document)
 5. [In-Depth Incident Analysis](#in-depth-incident-analysis)
     - [Timeline Management](#timeline-management)
     - [Analyzing Cheese Layers](#analyzing-cheese-layers)
@@ -87,6 +88,15 @@ Click on **"Create New Postmortem"** from the dashboard or the navigation menu.
 ### Searching and Filtering
 Use the search bar on the dashboard or the Postmortems list page. You can search by text or use **Tags** to filter incidents by technology, severity, or custom labels.
 
+### Importing a Postmortem from a Word Document
+Instead of typing a postmortem by hand, you can import one from an incident document in **.docx**, **.doc** or **.pdf** format. On the Postmortems list page, click **"Import Document"** and choose the file.
+- The import needs the document parser. An administrator installs the parser script on the server. If it is not installed, the import shows "Document import is not available" and you should ask an administrator.
+- The document must follow the expected incident format. If it does not, the alert reads "Import failed" with the reason, and nothing is saved. Fix the document, or create the postmortem by hand.
+- A file of any other type, or an empty file, is refused with a message before the parser runs.
+- If a postmortem with the same incident reference already exists, the import is refused and nothing is saved. The alert shows the reason.
+- The imported postmortem is saved as soon as the import succeeds. Open it to check the fields and add anything the document did not contain.
+- For the parser contract that administrators and developers must follow, see [docs/API.md](docs/API.md#parser-script-contract).
+
 ---
 
 ## 5. In-Depth Incident Analysis
@@ -140,6 +150,7 @@ If you have configured **Data Sources**, you can link stories to external platfo
 Once the analysis is complete, you can generate a professional report.
 - Click **"Download Report"** in the Postmortem details.
 - The system uses a **Report Template** (Mustache-based) to format the data into a clean PDF.
+- Reports leave out linked postmortems that were deleted or that you are not allowed to see.
 
 ### Uploading Documents
 Keep all relevant evidence in one place.
@@ -150,6 +161,7 @@ Keep all relevant evidence in one place.
 
 ### Adding Detailed Notes
 The **"Notes"** section allows for free-form, long-form documentation. Use this for detailed technical summaries, executive summaries, or any information that doesn't fit into the structured fields.
+- **Migrate to New Postmortem**: The new postmortem form opens with the full text of the note (up to 1,000,000 characters) and the note's incident reference. The note itself is not changed or deleted.
 
 ---
 

@@ -66,7 +66,62 @@ public class PostmortemViewControllerTest {
                 .andExpect(model().attributeExists("allPostmortems"));
     }
 
-    private static final String PAYLOAD = "<script>alert('xss-marker-1')</script>"
+    private Postmortem newFormModel(String query) throws Exception {
+        return (Postmortem) mockMvc.perform(get("/postmortems/new" + query))
+                .andExpect(status().isOk())
+                .andExpect(view().name("postmortems/form"))
+                .andReturn().getModelAndView().getModel().get("postmortem");
+    }
+
+    private com.melomarit.melopost.model.IncidentNote note(String ref, String content) {
+        com.melomarit.melopost.model.IncidentNote n = new com.melomarit.melopost.model.IncidentNote();
+        n.setIncidentRef(ref);
+        n.setContent(content);
+        return n;
+    }
+
+    @Test
+    @WithMockUser
+    public void newForm_fromNote_fillsRefAndFullNoteUnchanged() throws Exception {
+        UUID id = UUID.randomUUID();
+        String content = "a & b # c " + "x".repeat(100_000);
+        when(incidentNoteService.findById(id)).thenReturn(note("INC-1&x=#y", content));
+
+        Postmortem pm = newFormModel("?fromNote=" + id);
+
+        org.junit.jupiter.api.Assertions.assertEquals("INC-1&x=#y", pm.getIncidentRef());
+        org.junit.jupiter.api.Assertions.assertEquals(content, pm.getNote());
+    }
+
+    @Test
+    @WithMockUser
+    public void newForm_fromNote_cutsNoteAtOneMillionChars() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(incidentNoteService.findById(id)).thenReturn(note("INC-1", "y".repeat(1_000_005)));
+
+        org.junit.jupiter.api.Assertions.assertEquals(1_000_000, newFormModel("?fromNote=" + id).getNote().length());
+    }
+
+    @Test
+    @WithMockUser
+    public void newForm_fromUnknownNote_is404() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(incidentNoteService.findById(id)).thenThrow(new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.NOT_FOUND, "Note not found"));
+
+        mockMvc.perform(get("/postmortems/new?fromNote=" + id)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser
+    public void newForm_legacyParametersStillWork() throws Exception {
+        Postmortem pm = newFormModel("?incidentRef=INC-9&note=hi");
+
+        org.junit.jupiter.api.Assertions.assertEquals("INC-9", pm.getIncidentRef());
+        org.junit.jupiter.api.Assertions.assertEquals("hi", pm.getNote());
+    }
+
+    private static final String PAYLOAD ="<script>alert('xss-marker-1')</script>"
             + "<img src=x onerror=\"alert('xss-marker-2')\">"
             + "<a href=\"javascript:alert('xss-marker-3')\">click</a>";
 

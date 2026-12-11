@@ -140,13 +140,24 @@ public class PostmortemViewController {
     @GetMapping("/new")
     public String showForm(@RequestParam(required = false) String incidentRef,
                            @RequestParam(required = false) String note,
+                           @RequestParam(required = false) UUID fromNote,
                            Model model) {
         Postmortem pm = new Postmortem();
-        if (incidentRef != null) {
-            pm.setIncidentRef(incidentRef);
-        }
-        if (note != null) {
-            pm.setNote(note);
+        if (fromNote != null) {
+            IncidentNote n = incidentNoteService.findById(fromNote);
+            pm.setIncidentRef(n.getIncidentRef());
+            String content = n.getContent();
+            if (content != null && content.length() > 1000000) {
+                content = content.substring(0, 1000000);
+            }
+            pm.setNote(content);
+        } else {
+            if (incidentRef != null) {
+                pm.setIncidentRef(incidentRef);
+            }
+            if (note != null) {
+                pm.setNote(note);
+            }
         }
         pm.addLayer(createLayer("Define"));
         pm.addLayer(createLayer("Design"));

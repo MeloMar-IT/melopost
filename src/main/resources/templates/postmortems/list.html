@@ -52,7 +52,11 @@
                     body: formData
                 })
                 .then(response => {
-                    if (!response.ok) throw new Error('Import failed');
+                    if (!response.ok) {
+                        return response.json().catch(() => ({})).then(body => {
+                            throw new Error(body.message || ('Import failed (HTTP ' + response.status + ')'));
+                        });
+                    }
                     return response.json();
                 })
                 .then(data => {
@@ -61,7 +65,7 @@
                 })
                 .catch(error => {
                     console.error('Error:', error);
-                    alert('Failed to import document. Please ensure it follows the correct format.');
+                    alert('Import failed: ' + error.message);
                     btn.disabled = false;
                     btn.innerHTML = originalContent;
                     lucide.createIcons();

@@ -2,6 +2,7 @@ package com.melomarit.melopost.controller;
 
 import com.melomarit.melopost.dto.PostmortemSearchResultDTO;
 import com.melomarit.melopost.model.Postmortem;
+import com.melomarit.melopost.service.DocumentImportException;
 import com.melomarit.melopost.service.DocumentImportService;
 import com.melomarit.melopost.service.DuplicateIncidentRefException;
 import com.melomarit.melopost.service.PostmortemAccessDeniedException;
@@ -9,17 +10,21 @@ import com.melomarit.melopost.service.PostmortemAccessPolicy.Action;
 import com.melomarit.melopost.service.PostmortemService;
 import com.melomarit.melopost.service.ReportService;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/postmortems")
 public class PostmortemController {
+    private static final Logger log = LoggerFactory.getLogger(PostmortemController.class);
     private final PostmortemService service;
     private final ReportService reportService;
     private final DocumentImportService importService;
@@ -31,16 +36,23 @@ public class PostmortemController {
     }
 
     @PostMapping("/import")
-    public ResponseEntity<Postmortem> importFromDocument(@RequestParam("file") MultipartFile file) {
+    public ResponseEntity<?> importFromDocument(@RequestParam(value = "file", required = false) MultipartFile file) {
         try {
-            Postmortem pm = importService.importFromDocument(file);
-            return ResponseEntity.ok(pm);
-        } catch (PostmortemAccessDeniedException | DuplicateIncidentRefException e) {
-            throw e;
+            return ResponseEntity.ok(importService.importFromDocument(file));
+        } catch (DocumentImportException e) {
+            return message(e.getStatusCode().value(), e.getReason());
+        } catch (PostmortemAccessDeniedException e) {
+            return message(403, "You are not allowed to import a postmortem for this department.");
+        } catch (DuplicateIncidentRefException e) {
+            return message(409, e.getMessage());
         } catch (Exception e) {
-            e.printStackTrace();
-            return ResponseEntity.internalServerError().build();
+            log.error("Document import failed", e);
+            return message(500, "The document could not be imported because of a server error.");
         }
+    }
+
+    private static ResponseEntity<Map<String, String>> message(int status, String text) {
+        return ResponseEntity.status(status).body(Map.of("message", text == null ? "" : text));
     }
 
     @GetMapping

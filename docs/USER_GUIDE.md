@@ -86,6 +86,12 @@ A thorough postmortem requires documenting the full impact and gathering evidenc
 - **Impact Description**: Detailed narrative of the incident's effect on customers and systems.
 - **Document Attachments**: Upload logs, screenshots, or chat transcripts directly to the postmortem record. Allowed types are PDF, DOCX, XLSX, PNG, JPEG, TXT and CSV; other file types are refused and nothing is saved.
 
+### Importing from a Word Document
+You can create a postmortem from an incident document in **.docx**, **.doc** or **.pdf** format. On the Postmortems list page, click **"Import Document"** and choose the file.
+- The import needs the parser script, which an administrator installs on the server. If it is missing, the alert says that document import is not available.
+- If the document does not follow the expected incident format, or a postmortem with the same incident reference already exists, the import is refused, the alert gives the reason, and nothing is saved.
+- The parser contract for administrators and developers is in [API.md](API.md#parser-script-contract).
+
 ### Postmortem Notes
 Melopost includes a dedicated "Incident Notes" feature (replacing legacy Loop systems) for raw data collection.
 
@@ -93,6 +99,7 @@ Melopost includes a dedicated "Incident Notes" feature (replacing legacy Loop sy
 
 - **Rich Text Editing**: Use the integrated Froala Editor V5 for professional documentation.
 - **Note Management**: View and filter all incident notes across the platform.
+- **Migrate to New Postmortem**: The new postmortem form opens with the full note text (up to 1,000,000 characters) and the note's incident reference. The note itself is not changed.
 
 
 ---
@@ -161,6 +168,7 @@ Generate professional PDF reports to share with stakeholders and leadership.
 
 - **Mustache Templates**: Create and manage customizable reporting templates.
 - **One-Click Export**: Generate a full postmortem report including timeline, impact, analysis, and actions.
+- **Linked postmortems**: Reports leave out linked postmortems that were deleted or that you are not allowed to see.
 
 ![Create Template](sceenshots/Create%20new%20template%20page.png)
 

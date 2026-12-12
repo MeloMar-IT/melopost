@@ -49,12 +49,8 @@ public class IncidentNoteViewController {
 
     @GetMapping("/migrate/{id}")
     public String migrate(@PathVariable UUID id) {
-        IncidentNote note = service.findById(id);
-        String content = note.getContent();
-        if (content != null && content.length() > 1000000) {
-            content = content.substring(0, 1000000);
-        }
-        return "redirect:/postmortems/new?incidentRef=" + note.getIncidentRef() + "&note=" + content;
+        service.findById(id); // 404 when the note does not exist
+        return "redirect:/postmortems/new?fromNote=" + id;
     }
 
     @GetMapping("/add-to-postmortem/{id}")
